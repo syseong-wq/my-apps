@@ -19,6 +19,10 @@
   .dow div { text-align:center; font-size:12px; color:var(--sub); padding:4px 0; }
   .dow div:first-child { color:var(--sun); } .dow div:last-child { color:var(--sat); }
   .week-label { grid-column:1/-1; font-size:12px; color:var(--sub); margin:10px 2px 2px; }
+  .wl-top { display:flex; justify-content:space-between; gap:8px; }
+  .wl-pct { color:var(--sub); } .wl-pct.full { color:#5fd38a; }
+  .wl-track { height:5px; background:var(--card); border-radius:3px; margin-top:4px; overflow:hidden; }
+  .wl-fill { height:100%; background:var(--accent); border-radius:3px; transition:width .3s; }
   .day { background:var(--card); border:1px solid var(--line); border-radius:10px; min-height:74px; padding:5px 4px; cursor:pointer; overflow:hidden; display:flex; flex-direction:column; gap:2px; }
   .day .n { font-size:13px; font-weight:600; }
   .day.sun .n { color:var(--sun); } .day.sat .n { color:var(--sat); }
@@ -112,7 +116,15 @@ function render() {
     const lbl = document.createElement('div');
     lbl.className = 'week-label';
     const ws = new Date(s); ws.setDate(ws.getDate() + w*7);
-    lbl.textContent = `${w+1}주차 · ${md(ws)}부터`;
+    let all = 0, done = 0;
+    for (let i = 0; i < 7; i++) {
+      const dd = new Date(ws); dd.setDate(dd.getDate() + i);
+      (data[ymd(dd)] || []).forEach(it => { all++; if (it.done) done++; });
+    }
+    const pct = all ? Math.round(done / all * 100) : 0;
+    lbl.innerHTML = `<div class="wl-top"><span>${w+1}주차 · ${md(ws)}부터</span>` +
+      `<span class="wl-pct${all && done === all ? ' full' : ''}">${all ? `${done}/${all} 완료 · ${pct}%${done === all ? ' 🎉' : ''}` : '할 일 없음'}</span></div>` +
+      `<div class="wl-track"><div class="wl-fill" style="width:${pct}%"></div></div>`;
     grid.appendChild(lbl);
     for (let i = 0; i < 7; i++) {
       const d = new Date(s); d.setDate(d.getDate() + w*7 + i);
