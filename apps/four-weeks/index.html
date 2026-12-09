@@ -37,6 +37,10 @@
   .summary .row { display:flex; gap:8px; font-size:14px; padding:6px 0; border-top:1px solid var(--line); cursor:pointer; }
   .summary .row:first-of-type { border-top:none; }
   .summary .d { color:var(--sub); min-width:78px; }
+  .dday { flex:none; font-size:12px; font-weight:700; padding:2px 8px; border-radius:20px; background:#26324a; color:#cfe0ff; align-self:center; }
+  .dday.now { background:var(--accent); color:#fff; }
+  .dday.soon { background:#4a2a2a; color:#ff9b9b; }
+  .dday.past { background:transparent; color:var(--sub); font-weight:400; }
   .empty { color:var(--sub); font-size:13px; }
   /* 시트 */
   .backdrop { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-end; justify-content:center; z-index:10; }
@@ -97,6 +101,15 @@ const md = d => `${d.getMonth()+1}/${d.getDate()}`;
 const today = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+// 오늘 기준 디데이: 오늘 = D-DAY, 앞으로 = D-n, 지난 날 = D+n
+function dday(d) {
+  const t = new Date(d); t.setHours(0,0,0,0);
+  const n = Math.round((t - today()) / 86400000);
+  if (n === 0) return { label: 'D-DAY', cls: 'now' };
+  if (n > 0) return { label: `D-${n}`, cls: n <= 3 ? 'soon' : '' };
+  return { label: `D+${-n}`, cls: 'past' };
+}
+
 function startDate() {
   const s = today();
   s.setDate(s.getDate() - s.getDay() + offset * 7);
@@ -146,7 +159,8 @@ function render() {
   listRows.forEach(({k,d,it}) => {
     const r = document.createElement('div');
     r.className = 'row';
-    r.innerHTML = `<span class="d">${md(d)} (${DOW[d.getDay()]})</span><span class="${it.done?'chip done':''}" style="${it.done?'background:none;font-size:14px;padding:0':''}">${esc(it.text)}</span>`;
+    const dd = dday(d);
+    r.innerHTML = `<span class="d">${md(d)} (${DOW[d.getDay()]})</span><span class="${it.done?'chip done':''}" style="flex:1;${it.done?'background:none;font-size:14px;padding:0':''}">${esc(it.text)}</span><span class="dday ${dd.cls}">${dd.label}</span>`;
     r.onclick = () => openSheet(k);
     list.appendChild(r);
   });
@@ -156,7 +170,8 @@ function openSheet(k) {
   selected = k;
   const [y,m,d] = k.split('-').map(Number);
   const dt = new Date(y, m-1, d);
-  document.getElementById('sheetTitle').textContent = `${m}월 ${d}일 (${DOW[dt.getDay()]})`;
+  const dd = dday(dt);
+  document.getElementById('sheetTitle').innerHTML = `${m}월 ${d}일 (${DOW[dt.getDay()]}) <span class="dday ${dd.cls}">${dd.label}</span>`;
   renderItems();
   document.getElementById('backdrop').classList.add('open');
 }
