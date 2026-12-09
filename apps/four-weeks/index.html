@@ -50,6 +50,12 @@
   .item span { flex:1; font-size:15px; word-break:break-all; }
   .item span.done { text-decoration:line-through; color:var(--sub); }
   .item button { padding:4px 10px; font-size:13px; color:var(--sub); }
+  .item.sub { padding-left:18px; border-top:1px dashed var(--line); }
+  .item.sub span { font-size:14px; }
+  .item .branch { flex:none; color:var(--sub); }
+  .subcnt { font-style:normal; font-size:12px; color:var(--accent); margin-left:4px; }
+  .add.subadd { margin:6px 0 8px 28px; }
+  .add.subadd input { font-size:15px; padding:8px; }
 </style>
 </head>
 <body>
@@ -119,7 +125,11 @@ function render() {
     let all = 0, done = 0;
     for (let i = 0; i < 7; i++) {
       const dd = new Date(ws); dd.setDate(dd.getDate() + i);
-      (data[ymd(dd)] || []).forEach(it => { all++; if (it.done) done++; });
+      (data[ymd(dd)] || []).forEach(it => {
+        // 하위 업무가 있으면 하위 하나하나를 1개로 셈
+        if (it.subs && it.subs.length) it.subs.forEach(s => { all++; if (s.done) done++; });
+        else { all++; if (it.done) done++; }
+      });
     }
     const pct = all ? Math.round(done / all * 100) : 0;
     lbl.innerHTML = `<div class="wl-top"><span>${w+1}주차 · ${md(ws)}부터</span>` +
@@ -132,7 +142,10 @@ function render() {
       const cell = document.createElement('div');
       cell.className = 'day' + (i===0?' sun':'') + (i===6?' sat':'') + (k===t?' today':'') + (k<t?' past':'');
       let html = `<div class="n">${d.getDate()===1 || (w===0&&i===0) ? (d.getMonth()+1)+'/' : ''}${d.getDate()}</div>`;
-      items.slice(0,2).forEach(it => html += `<div class="chip${it.done?' done':''}">${esc(it.text)}</div>`);
+      items.slice(0,2).forEach(it => {
+        const sc = it.subs && it.subs.length ? ` ${it.subs.filter(s => s.done).length}/${it.subs.length}` : '';
+        html += `<div class="chip${it.done?' done':''}">${esc(it.text)}${sc}</div>`;
+      });
       if (items.length > 2) html += `<div class="more">+${items.length-2}개</div>`;
       cell.innerHTML = html;
       cell.onclick = () => openSheet(k);
@@ -167,12 +180,51 @@ function renderItems() {
   const items = data[selected] || [];
   box.innerHTML = items.length ? '' : '<div class="empty">아직 적은 내용이 없어요.</div>';
   items.forEach((it, i) => {
+    const subs = it.subs || [];
     const row = document.createElement('div');
     row.className = 'item';
-    row.innerHTML = `<input type="checkbox" ${it.done?'checked':''}><span class="${it.done?'done':''}">${esc(it.text)}</span><button>삭제</button>`;
-    row.querySelector('input').onchange = ev => { it.done = ev.target.checked; save(); renderItems(); };
-    row.querySelector('button').onclick = () => { items.splice(i,1); if (!items.length) delete data[selected]; save(); renderItems(); };
+    const cnt = subs.length ? ` <em class="subcnt">${subs.filter(s => s.done).length}/${subs.length}</em>` : '';
+    row.innerHTML = `<input type="checkbox" ${it.done?'checked':''}><span class="${it.done?'done':''}">${esc(it.text)}${cnt}</span><button class="addsub">+하위</button><button class="del">삭제</button>`;
+    row.querySelector('input').onchange = ev => {
+      it.done = ev.target.checked;
+      subs.forEach(s => s.done = it.done);           // 상위를 체크하면 하위도 모두 체크
+      save(); renderItems();
+    };
+    row.querySelector('.del').onclick = () => { items.splice(i,1); if (!items.length) delete data[selected]; save(); renderItems(); };
     box.appendChild(row);
+
+    subs.forEach((s, j) => {
+      const sr = document.createElement('div');
+      sr.className = 'item sub';
+      sr.innerHTML = `<span class="branch">└</span><input type="checkbox" ${s.done?'checked':''}><span class="${s.done?'done':''}">${esc(s.text)}</span><button>삭제</button>`;
+      sr.querySelector('input').onchange = ev => {
+        s.done = ev.target.checked;
+        it.done = subs.every(x => x.done);           // 하위를 다 하면 상위도 자동 완료
+        save(); renderItems();
+      };
+      sr.querySelector('button').onclick = () => { subs.splice(j,1); if (!subs.length) delete it.subs; save(); renderItems(); };
+      box.appendChild(sr);
+    });
+
+    const form = document.createElement('form');
+    form.className = 'add subadd';
+    form.style.display = 'none';
+    form.innerHTML = `<input placeholder="하위 업무 적기" autocomplete="off"><button class="primary" type="submit">추가</button>`;
+    form.onsubmit = e => {
+      e.preventDefault();
+      const v = form.querySelector('input').value.trim();
+      if (!v) return;
+      (it.subs = it.subs || []).push({ text: v, done: false });
+      it.done = false;
+      save(); renderItems();
+      const again = document.querySelectorAll('#items .subadd')[i];
+      again.style.display = 'flex'; again.querySelector('input').focus();
+    };
+    box.appendChild(form);
+    row.querySelector('.addsub').onclick = () => {
+      form.style.display = form.style.display === 'none' ? 'flex' : 'none';
+      if (form.style.display === 'flex') form.querySelector('input').focus();
+    };
   });
 }
 
