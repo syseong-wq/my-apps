@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 사주 보기</title>
+<style>
+  :root { --bg:#14111a; --card:#1f1a28; --line:#342b45; --text:#f2eef8; --sub:#a59bb8; --accent:#c79bff;
+    --wood:#4caf7a; --fire:#ff6b5e; --earth:#d9a441; --metal:#c9ced6; --water:#4f8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+  .wrap { max-width:560px; margin:0 auto; padding:20px 14px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .lead { color:var(--sub); font-size:14px; margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+  label { display:block; font-size:13px; color:var(--sub); margin:0 0 6px; }
+  .row { display:flex; gap:8px; margin-bottom:12px; }
+  .row > div { flex:1; }
+  input, select { width:100%; font:inherit; font-size:16px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; }
+  button { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; cursor:pointer; }
+  button.on { border-color:var(--accent); color:var(--accent); }
+  .go { width:100%; background:var(--accent); border-color:var(--accent); color:#1a1024; font-weight:700; font-size:17px; padding:13px; margin-top:4px; }
+  .pillars { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; text-align:center; }
+  .pillars .h { font-size:12px; color:var(--sub); margin-bottom:6px; }
+  .gz { border-radius:10px; padding:8px 0; margin-bottom:6px; font-size:26px; font-weight:700; line-height:1.1; }
+  .gz small { display:block; font-size:12px; font-weight:400; margin-top:3px; opacity:.85; }
+  .gz.empty { background:var(--bg); color:var(--sub); font-size:14px; padding:22px 0; }
+  .el-木 { background:rgba(76,175,122,.18); color:var(--wood); }
+  .el-火 { background:rgba(255,107,94,.18); color:var(--fire); }
+  .el-土 { background:rgba(217,164,65,.18); color:var(--earth); }
+  .el-金 { background:rgba(201,206,214,.15); color:var(--metal); }
+  .el-水 { background:rgba(79,140,255,.18); color:var(--water); }
+  h2 { font-size:16px; margin:0 0 10px; }
+  .bar { display:flex; align-items:center; gap:8px; margin:7px 0; font-size:14px; }
+  .bar .name { width:44px; }
+  .bar .track { flex:1; height:12px; background:var(--bg); border-radius:6px; overflow:hidden; }
+  .bar .fill { height:100%; border-radius:6px; }
+  .bar .n { width:22px; text-align:right; color:var(--sub); }
+  p.txt { font-size:15px; line-height:1.65; margin:6px 0; }
+  .tag { display:inline-block; font-size:13px; padding:3px 9px; border-radius:20px; background:var(--bg); border:1px solid var(--line); margin:2px 4px 2px 0; }
+  .note { font-size:12px; color:var(--sub); line-height:1.6; }
+  #result { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔮 내 사주 보기</h1>
+  <p class="lead">생년월일과 태어난 시간을 넣으면 사주팔자(네 기둥)와 오행 균형을 보여 드려요.</p>
+
+  <div class="card">
+    <div class="row">
+      <div><label>생년월일 (양력)</label><input type="date" id="birth" min="1920-01-01" max="2050-12-31"></div>
+    </div>
+    <div class="row">
+      <div>
+        <label>태어난 시간</label>
+        <select id="hour">
+          <option value="-1">모름</option>
+          <option value="0">자시 (23:30~01:29)</option>
+          <option value="1">축시 (01:30~03:29)</option>
+          <option value="2">인시 (03:30~05:29)</option>
+          <option value="3">묘시 (05:30~07:29)</option>
+          <option value="4">진시 (07:30~09:29)</option>
+          <option value="5">사시 (09:30~11:29)</option>
+          <option value="6">오시 (11:30~13:29)</option>
+          <option value="7">미시 (13:30~15:29)</option>
+          <option value="8">신시 (15:30~17:29)</option>
+          <option value="9">유시 (17:30~19:29)</option>
+          <option value="10">술시 (19:30~21:29)</option>
+          <option value="11">해시 (21:30~23:29)</option>
+        </select>
+      </div>
+    </div>
+    <label>성별</label>
+    <div class="seg" id="gender">
+      <button data-v="남" class="on">남</button><button data-v="여">여</button>
+    </div>
+    <button class="go" id="go" style="margin-top:14px">사주 보기</button>
+  </div>
+
+  <div id="result">
+    <div class="card">
+      <h2>사주팔자</h2>
+      <div class="pillars" id="pillars"></div>
+      <div id="tags" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>오행 균형</h2>
+      <div id="bars"></div>
+      <p class="txt" id="balance"></p>
+    </div>
+    <div class="card">
+      <h2>나를 나타내는 글자 (일간)</h2>
+      <p class="txt" id="dm"></p>
+    </div>
+    <p class="note">※ 재미로 보는 간이 사주예요. 양력 기준이며, 절기는 평균 날짜로 계산해 절기가 바뀌는 날 앞뒤 하루와 자시 부근은 실제 만세력과 다를 수 있어요. 입력한 내용은 이 휴대폰에만 저장돼요.</p>
+  </div>
+</div>
+
+<script>
+const STEMS = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const STEMS_K = ['갑','을','병','정','무','기','경','신','임','계'];
+const BRANCHES = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const BRANCHES_K = ['자','축','인','묘','진','사','오','미','신','유','술','해'];
+const ANIMALS = ['쥐','소','호랑이','토끼','용','뱀','말','양','원숭이','닭','개','돼지'];
+const STEM_EL = ['木','木','火','火','土','土','金','金','水','水'];
+const BRANCH_EL = ['水','土','木','木','土','火','火','土','金','金','土','水'];
+const EL_K = { 木:'나무', 火:'불', 土:'흙', 金:'쇠', 水:'물' };
+const EL_COLOR = { 木:'var(--wood)', 火:'var(--fire)', 土:'var(--earth)', 金:'var(--metal)', 水:'var(--water)' };
+const EL_TIP = {
+  木:'초록색, 동쪽, 식물 가꾸기와 산책이 기운을 채워 줘요.',
+  火:'빨간색, 남쪽, 햇볕 쬐기와 활기찬 모임이 도움이 돼요.',
+  土:'노란색·갈색, 규칙적인 생활과 안정된 공간이 좋아요.',
+  金:'흰색·은색, 정리정돈과 맺고 끊음을 분명히 하면 좋아요.',
+  水:'검정·남색, 충분한 휴식과 물가 산책, 독서가 좋아요.'
+};
+const DAY_MASTER = [
+  '갑목(甲木) — 하늘로 곧게 뻗는 큰 나무예요. 곧은 성품과 추진력이 있고, 앞장서서 이끄는 리더형이에요.',
+  '을목(乙木) — 바람에 유연한 꽃과 풀이에요. 부드럽고 적응력이 좋으며, 사람 사이를 잘 엮어 내요.',
+  '병화(丙火) — 세상을 비추는 태양이에요. 밝고 시원시원하며, 주변을 환하게 만드는 에너지가 있어요.',
+  '정화(丁火) — 어둠을 밝히는 촛불이에요. 따뜻하고 섬세하며, 한 가지에 깊이 몰입하는 힘이 있어요.',
+  '무토(戊土) — 듬직한 큰 산이에요. 믿음직하고 포용력이 넓어서 사람들이 기대고 싶어 해요.',
+  '기토(己土) — 곡식을 키우는 기름진 밭이에요. 꼼꼼하고 실속 있으며, 남을 잘 챙기고 길러 내요.',
+  '경금(庚金) — 단단한 바위와 원석이에요. 의리 있고 결단력이 강하며, 맺고 끊음이 분명해요.',
+  '신금(辛金) — 반짝이는 보석이에요. 감각이 예리하고 깔끔하며, 완성도를 중요하게 여겨요.',
+  '임수(壬水) — 넓고 깊은 바다와 큰 강이에요. 생각의 폭이 넓고 지혜로우며, 큰 그림을 잘 봐요.',
+  '계수(癸水) — 땅을 적시는 비와 이슬이에요. 감수성이 풍부하고 영리하며, 조용히 스며드는 힘이 있어요.'
+];
+// 절입 평균 날짜: 각 월(인월~축월)이 시작되는 [월, 일]
+const TERMS = [[2,4],[3,6],[4,5],[5,6],[6,6],[7,7],[8,8],[9,8],[10,8],[11,7],[12,7],[1,6]];
+
+const mod = (a, n) => ((a % n) + n) % n;
+function jdn(y, m, d) {
+  const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+  return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+}
+const before = (m, d, tm, td) => m < tm || (m === tm && d < td);
+
+function calc(y, m, d, hourIdx) {
+  // 자시(23:30~)는 다음 날로 보는 방식 적용 안 함: 자시 선택 시 해당 날짜의 자시로 계산
+  const sy = before(m, d, 2, 4) ? y - 1 : y;        // 입춘 전이면 전년도
+  const yearI = mod(sy - 4, 60);
+  const yS = yearI % 10, yB = yearI % 12;
+
+  // 월지: 어느 절기 이후인지
+  // 양력 각 달의 절입일 이후면 그 달의 월지, 이전이면 전 달의 월지 (2월=인월 0, 1월=축월 11)
+  const termDay = TERMS.find(t => t[0] === m)[1];
+  let mi = mod(m - 2, 12);
+  if (d < termDay) mi = mod(mi - 1, 12);
+  const mS = mod(yS * 2 + 2 + mi, 10), mB = mod(2 + mi, 12);
+
+  const dayI = mod(jdn(y, m, d) + 49, 60);
+  const dS = dayI % 10, dB = dayI % 12;
+
+  let hS = null, hB = null;
+  if (hourIdx >= 0) { hB = hourIdx; hS = mod(dS * 2 + hB, 10); }
+  return { yS, yB, mS, mB, dS, dB, hS, hB };
+}
+
+function gzHTML(s, b) {
+  if (s === null) return '<div class="gz empty">모름</div><div class="gz empty">-</div>';
+  return `<div class="gz el-${STEM_EL[s]}">${STEMS[s]}<small>${STEMS_K[s]} · ${EL_K[STEM_EL[s]]}</small></div>` +
+         `<div class="gz el-${BRANCH_EL[b]}">${BRANCHES[b]}<small>${BRANCHES_K[b]} · ${EL_K[BRANCH_EL[b]]}</small></div>`;
+}
+
+function show() {
+  const v = document.getElementById('birth').value;
+  if (!v) { alert('생년월일을 넣어 주세요.'); return; }
+  const [y, m, d] = v.split('-').map(Number);
+  const hour = Number(document.getElementById('hour').value);
+  const gender = document.querySelector('#gender .on').dataset.v;
+  localStorage.setItem('saju-last', JSON.stringify({ v, hour, gender }));
+
+  const r = calc(y, m, d, hour);
+  const cols = [['시주', r.hS, r.hB], ['일주', r.dS, r.dB], ['월주', r.mS, r.mB], ['연주', r.yS, r.yB]];
+  document.getElementById('pillars').innerHTML = cols.map(([h, s, b]) =>
+    `<div><div class="h">${h}</div>${gzHTML(s, b)}</div>`).join('');
+
+  const name = (s, b) => STEMS_K[s] + BRANCHES_K[b];
+  document.getElementById('tags').innerHTML =
+    `<span class="tag">${name(r.yS, r.yB)}년생 · ${ANIMALS[r.yB]}띠</span>` +
+    `<span class="tag">일주: ${name(r.dS, r.dB)}일</span>` +
+    `<span class="tag">${gender}</span>`;
+
+  const cnt = { 木:0, 火:0, 土:0, 金:0, 水:0 };
+  cols.forEach(([, s, b]) => { if (s !== null) { cnt[STEM_EL[s]]++; cnt[BRANCH_EL[b]]++; } });
+  const total = Object.values(cnt).reduce((a, b) => a + b, 0);
+  document.getElementById('bars').innerHTML = Object.keys(cnt).map(k =>
+    `<div class="bar"><span class="name">${EL_K[k]}</span><div class="track"><div class="fill" style="width:${cnt[k] / total * 100}%;background:${EL_COLOR[k]}"></div></div><span class="n">${cnt[k]}</span></div>`).join('');
+
+  const max = Math.max(...Object.values(cnt));
+  const strong = Object.keys(cnt).filter(k => cnt[k] === max && max >= 3);
+  const weak = Object.keys(cnt).filter(k => cnt[k] === 0);
+  let msg = '';
+  if (strong.length) msg += `<b>${strong.map(k => EL_K[k]).join('·')}</b> 기운이 강한 편이에요. `;
+  if (weak.length) msg += `<b>${weak.map(k => EL_K[k]).join('·')}</b> 기운이 없어서 채워 주면 좋아요.<br>` + weak.map(k => `· ${EL_K[k]}: ${EL_TIP[k]}`).join('<br>');
+  if (!msg) msg = '다섯 가지 기운이 고르게 퍼져 있어 균형이 좋은 편이에요.';
+  if (hour < 0) msg += '<br><span class="note">태어난 시간을 모르면 여섯 글자만 계산해요.</span>';
+  document.getElementById('balance').innerHTML = msg;
+
+  document.getElementById('dm').textContent = DAY_MASTER[r.dS];
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+}
+
+document.querySelectorAll('#gender button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#gender button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+});
+document.getElementById('go').onclick = show;
+
+const last = JSON.parse(localStorage.getItem('saju-last') || 'null');
+if (last) {
+  document.getElementById('birth').value = last.v;
+  document.getElementById('hour').value = last.hour;
+  document.querySelectorAll('#gender button').forEach(x => x.classList.toggle('on', x.dataset.v === last.gender));
+}
+</script>
+</body>
+</html>
